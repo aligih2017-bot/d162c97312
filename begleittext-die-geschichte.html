@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Grinch Story — Reading Text</title>
+<style>
+  :root{
+    --pine:#152C20; --pine-light:#24493A;
+    --grinch:#93B23E; --grinch-dark:#6F8C2C; --grinch-light:#C3DD83;
+    --cranberry:#B33A48; --cranberry-dark:#8C2733;
+    --cream:#FBF4E4; --ink:#1A2118; --gold:#E2B33C;
+    --muted:#7a7262; --border:#e8dcc0;
+  }
+  *{ box-sizing:border-box; }
+  body{
+    margin:0; background:#eef0e8; color:var(--ink);
+    font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  .toolbar{ max-width:210mm; margin:0 auto; padding:18px 24px 0; display:flex; justify-content:flex-end; }
+  .btn-pdf{
+    background:var(--pine); color:var(--cream); border:none; border-radius:999px;
+    padding:12px 24px; font-size:14px; font-weight:700; cursor:pointer;
+  }
+  .btn-pdf:hover{ background:#0c1e15; }
+
+  .page{
+    width:210mm; min-height:297mm; margin:18px auto; background:var(--cream);
+    box-shadow:0 4px 24px rgba(0,0,0,0.12); padding:13mm 18mm 10mm;
+    page-break-after:always; break-after:page;
+  }
+  .page:last-child{ page-break-after:auto; break-after:auto; }
+
+  .kopf{ text-align:center; margin-bottom:5mm; }
+  .tag{
+    display:inline-block; font-family:'Courier New',monospace; font-weight:700;
+    font-size:10.5px; text-transform:uppercase; letter-spacing:0.08em; color:var(--cranberry-dark);
+    background:#f6e2c8; padding:5px 14px; border-radius:999px; margin-bottom:8px;
+  }
+  h1{ font-size:25px; margin:0 0 4px; color:var(--pine); font-weight:900; }
+  .subtitle{ font-size:12px; color:var(--muted); }
+
+  h2{
+    font-size:16px; color:var(--pine); border-bottom:2px solid var(--grinch);
+    padding-bottom:3px; margin:0 0 3mm;
+  }
+  p{ font-size:11.5px; line-height:1.52; margin:0 0 2.5mm; }
+  .story b{ color:var(--cranberry-dark); }
+
+  .chapter{ margin:0 0 6mm; }
+  .chapter-banner{
+    width:100%; height:46mm; object-fit:cover; border-radius:12px;
+    box-shadow:0 4px 10px rgba(0,0,0,0.2); margin-bottom:3.5mm; display:block;
+  }
+
+  .vocab-box{
+    margin-top:4mm; background:#f0ead7; border-radius:12px; padding:5mm 7mm;
+    border:1px solid var(--border);
+  }
+  .vocab-box h2{ margin:0 0 3.5mm; border-bottom:none; padding-bottom:0; }
+  .vocab-grid{
+    display:grid; grid-template-columns:1fr 1fr; gap:2.5mm 10mm; font-size:12px;
+  }
+  .vocab-grid div{ display:flex; justify-content:space-between; border-bottom:1px dotted var(--border); padding-bottom:1.5mm; }
+  .vocab-grid .de{ color:var(--muted); }
+  .vocab-grid .en{ font-weight:700; color:var(--pine); }
+
+  .note{
+    margin-top:6mm; font-size:11px; color:var(--muted); text-align:center;
+    border-top:1px solid var(--border); padding-top:4mm;
+  }
+
+  @media print{
+    body{ background:#fff; }
+    .toolbar{ display:none; }
+    .page{ margin:0; box-shadow:none; }
+    @page{ size:A4; margin:0; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <button class="btn-pdf" onclick="window.print()">Als PDF herunterladen</button>
+  </div>
+
+  <div class="page">
+    <div class="kopf">
+      <span class="tag">Save Christmas — A Grinch Escape Game</span>
+      <h1>🎄 The Grinch Story</h1>
+      <div class="subtitle">Read this before you start the mission — it will help you with the puzzles and the mini-games.</div>
+    </div>
+
+    <div class="story">
+      <div class="chapter">
+        <img class="chapter-banner" src="bilder/scenes/ch1-whoville-wide.jpg" alt="Whoville seen from the mountain">
+        <h2>1. Whoville Before Christmas</h2>
+        <p>Far away from Whoville, on top of a cold, dark mountain called Mount Crumpit, there lives a grumpy, green creature. His name is the Grinch, and he has lived all alone in his cave for many, many years, with nobody but his loyal dog, Max, for company.</p>
+        <p>Down in Whoville, the streets are full of colour and light. Every house has candles in the windows, a decorated Christmas tree, and presents wrapped and ready underneath it. The Whos are getting ready for the biggest celebration of the year, and every evening they gather in the town square to sing together, louder and happier with each passing day.</p>
+        <p>The Grinch does not join any of this. He does not like the presents, he does not like the trees, and he definitely does not like the food. What bothers him most of all is the noise — the endless singing that drifts up the mountain and into his cave, night after night.</p>
+        <p>From his cave, the Grinch watches the little town through an old telescope. He has never once joined their celebration. This year, as the singing in Whoville grows louder than ever, he finally makes up his mind: this Christmas, he is going to stop the noise — for good.</p>
+      </div>
+
+      <div class="chapter">
+        <img class="chapter-banner" src="bilder/scenes/ch2-disguise-cookie.jpg" alt="The Grinch in disguise, holding a Santa-shaped cookie">
+        <h2>2. The Grinch's Plan</h2>
+        <p>The Grinch does not plan to do this alone. His dog Max has been with him through everything, and on Christmas Eve, while the whole town is fast asleep, the Grinch gets Max ready for the long trip down the mountain into Whoville.</p>
+        <p>To sneak into every house without anyone noticing, the Grinch needs a clever disguise. He puts on a big, red coat and a soft white beard, and suddenly he looks exactly like somebody every child in Whoville trusts completely on Christmas Eve: Santa Claus himself. Poor Max is not so lucky — he has to wear a pair of fake antlers, so he looks just like one of Santa's reindeer.</p>
+        <p>House by house, the disguised Grinch climbs down the chimneys. Nobody wakes up, nobody suspects a thing. He takes the presents from under every tree, he takes the trees themselves, and he even takes the food that was meant for the next day's big Christmas dinner.</p>
+        <p>By the time the sun comes up, there is nothing Christmas-y left in Whoville at all. The Grinch and Max carry everything, piece by piece, back up Mount Crumpit, and from there they wait for the Whos to wake up and discover what has happened.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="page">
+    <div class="story">
+      <div class="chapter">
+        <img class="chapter-banner" src="bilder/scenes/finale-joy.jpg" alt="The Grinch, happy, with his arms raised">
+        <h2>3. Christmas Morning</h2>
+        <p>On Christmas morning, the Grinch looks down at Whoville through his telescope, expecting to hear the whole town crying about their missing presents. Instead, something happens that he never expected.</p>
+        <p>Down in the town square, the Whos are all holding hands, and together — without a single present, a single tree, or a single plate of food — they are singing, just as loudly and just as happily as always. Christmas, it turns out, was never about any of the things the Grinch had stolen.</p>
+        <p>Watching this from his mountain, something changes inside the Grinch. He finally understands that Christmas does not come from a store, and that it never needed presents in the first place. His heart, which has been small and cold for so long, suddenly grows — three whole sizes bigger, all at once.</p>
+        <p>Without wasting another moment, the Grinch and Max rush back down to Whoville. He returns every present, every tree and every bit of food, and he even carves the famous Christmas dinner himself: a dish called Roast Beast. For the very first time, the Grinch sits down at the table with the Whos and celebrates Christmas together with them.</p>
+      </div>
+    </div>
+
+    <div class="vocab-box">
+      <h2>New words from this story</h2>
+      <div class="vocab-grid">
+        <div><span class="de">das Geschenk</span><span class="en">present</span></div>
+        <div><span class="de">der Schnee</span><span class="en">snow</span></div>
+        <div><span class="de">der Weihnachtsbaum</span><span class="en">Christmas tree</span></div>
+        <div><span class="de">das Rentier</span><span class="en">reindeer</span></div>
+        <div><span class="de">die Höhle</span><span class="en">cave</span></div>
+        <div><span class="de">das Herz</span><span class="en">heart</span></div>
+        <div><span class="de">griesgrämig</span><span class="en">grumpy</span></div>
+        <div><span class="de">stehlen</span><span class="en">to steal</span></div>
+        <div><span class="de">verkleidet</span><span class="en">disguised</span></div>
+        <div><span class="de">der Berg</span><span class="en">mountain</span></div>
+        <div><span class="de">treu</span><span class="en">loyal</span></div>
+        <div><span class="de">der Schornstein</span><span class="en">chimney</span></div>
+      </div>
+    </div>
+
+    <div class="note">Keep this page nearby while you play — the puzzles, the quiz, and the True-or-False game all use facts and words from this text.</div>
+  </div>
+
+</body>
+</html>

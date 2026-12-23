@@ -1,0 +1,1961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Save Christmas — A Grinch Escape Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700;900&family=Inter:wght@400;500;600;700;800&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --pine:#152C20; --pine-light:#24493A; --pine-lighter:#336450;
+    --grinch:#93B23E; --grinch-dark:#6F8C2C; --grinch-light:#C3DD83;
+    --cranberry:#B33A48; --cranberry-dark:#8C2733;
+    --cream:#FBF4E4; --ink:#1A2118; --gold:#E2B33C;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    font-family:'Inter', sans-serif;
+    background:
+      radial-gradient(ellipse at 20% 0%, rgba(51,100,80,0.55) 0%, transparent 55%),
+      radial-gradient(ellipse at 85% 100%, rgba(36,73,58,0.6) 0%, transparent 50%),
+      linear-gradient(rgba(21,44,32,0.8), rgba(21,44,32,0.88)),
+      url('bilder/scenes/p7-whoville-night.jpg');
+    background-size:cover;
+    background-position:center;
+    background-attachment:fixed;
+    color:var(--cream);
+    min-height:100vh;
+    overflow-x:hidden;
+    position:relative;
+  }
+  .hl{ font-family:'Fraunces', serif; }
+  .mono{ font-family:'Space Mono', monospace; }
+
+  /* ---------- Snow ---------- */
+  #snowLayer{
+    position:fixed; inset:0;
+    pointer-events:none;
+    z-index:1;
+    overflow:hidden;
+  }
+  .flake{
+    position:absolute;
+    top:-5%;
+    color:rgba(255,255,255,0.55);
+    user-select:none;
+    animation:fall linear infinite;
+  }
+  @keyframes fall{
+    to{ transform:translateY(112vh) translateX(var(--drift,0px)); }
+  }
+
+  /* ---------- Top bars ---------- */
+  .topbar{
+    position:fixed; top:0; left:0; right:0;
+    z-index:20;
+    display:flex;
+    align-items:center;
+    gap:14px;
+    padding:12px 18px;
+    background:linear-gradient(to bottom, rgba(21,44,32,0.95), rgba(21,44,32,0));
+  }
+  .chapter-progress{
+    display:flex; gap:6px;
+    flex:1;
+  }
+  .chapter-progress .seg{
+    flex:1; height:7px;
+    background:rgba(255,255,255,0.15);
+    border-radius:999px;
+    overflow:hidden;
+  }
+  .chapter-progress .seg i{
+    display:block; height:100%; width:0%;
+    background:var(--grinch);
+    transition:width 0.5s ease;
+  }
+  .puzzle-count{
+    font-family:'Space Mono', monospace;
+    font-size:0.78rem;
+    color:var(--grinch-light);
+    white-space:nowrap;
+  }
+  .timer{
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size:0.9rem;
+    background:rgba(0,0,0,0.25);
+    padding:6px 12px;
+    border-radius:10px;
+    white-space:nowrap;
+  }
+  .timer.low{ color:var(--cranberry); background:rgba(179,58,72,0.2); }
+
+  .notebook-toggle{
+    position:fixed; bottom:20px; right:20px;
+    z-index:25;
+    background:var(--gold);
+    color:var(--ink);
+    border:none;
+    border-radius:999px;
+    padding:12px 18px;
+    font-weight:800;
+    font-size:0.88rem;
+    cursor:pointer;
+    box-shadow:0 10px 24px rgba(0,0,0,0.35);
+    display:none;
+  }
+  .notebook-toggle.show{ display:inline-flex; align-items:center; gap:6px; }
+
+  .notebook-panel{
+    position:fixed; bottom:0; right:0; top:0;
+    width:300px; max-width:85vw;
+    background:var(--cream);
+    color:var(--ink);
+    z-index:30;
+    transform:translateX(100%);
+    transition:transform 0.35s ease;
+    padding:70px 22px 22px;
+    overflow-y:auto;
+    box-shadow:-20px 0 50px rgba(0,0,0,0.4);
+  }
+  .notebook-panel.open{ transform:translateX(0); }
+  .notebook-panel h3{ font-family:'Fraunces',serif; margin:0 0 4px; color:var(--pine); }
+  .notebook-panel .sub{ font-size:0.8rem; color:#7a7262; margin-bottom:16px; }
+  .notebook-entry{
+    background:#f0ead7;
+    border-radius:10px;
+    padding:10px 12px;
+    margin-bottom:10px;
+    font-size:0.88rem;
+    border-left:3px solid var(--grinch-dark);
+  }
+  .notebook-entry b{ display:block; color:var(--cranberry-dark); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:2px; }
+  .notebook-close{
+    position:absolute; top:20px; right:20px;
+    background:none; border:none; font-size:1.4rem; cursor:pointer; color:var(--pine);
+  }
+
+  /* ---------- Stages ---------- */
+  .stage{
+    display:none;
+    min-height:100vh;
+    padding:100px 24px 60px;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+    z-index:5;
+  }
+  .stage.active{ display:flex; }
+
+  .card{
+    background:var(--cream);
+    color:var(--ink);
+    border-radius:24px;
+    padding:38px 36px;
+    max-width:640px;
+    width:100%;
+    box-shadow:0 30px 70px rgba(0,0,0,0.4);
+    position:relative;
+  }
+  .card.wide{ max-width:760px; }
+
+  .tag{
+    display:inline-block;
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size:0.72rem;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:var(--cranberry-dark);
+    background:#f6e2c8;
+    padding:5px 12px;
+    border-radius:999px;
+    margin-bottom:14px;
+  }
+  h1.hl{ font-size:2.4rem; margin:0 0 14px; color:var(--pine); font-weight:900; }
+  h2.hl{ font-size:1.6rem; margin:0 0 14px; color:var(--pine); font-weight:800; }
+  p{ line-height:1.65; font-size:1.02rem; }
+  .story p{ margin-bottom:12px; }
+  .gloss{
+    text-decoration:underline dotted var(--cranberry-dark);
+    text-underline-offset:3px;
+    cursor:pointer;
+    position:relative;
+  }
+  .gloss-tooltip{
+    position:absolute; left:50%; bottom:100%;
+    transform:translateX(-50%);
+    background:var(--pine); color:var(--cream);
+    padding:6px 12px; border-radius:8px;
+    font-size:0.82rem; font-weight:700; white-space:nowrap;
+    margin-bottom:9px; z-index:50;
+    box-shadow:0 8px 20px rgba(0,0,0,0.3);
+    opacity:0; pointer-events:none;
+    transition:opacity 0.15s ease;
+  }
+  .gloss-tooltip::after{
+    content:''; position:absolute; top:100%; left:50%;
+    transform:translateX(-50%);
+    border:6px solid transparent; border-top-color:var(--pine);
+  }
+  .gloss.show-tooltip .gloss-tooltip{ opacity:1; }
+
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    background:var(--pine);
+    color:var(--cream);
+    border:none;
+    border-radius:999px;
+    padding:14px 30px;
+    font-family:'Inter', sans-serif;
+    font-weight:700;
+    font-size:0.97rem;
+    cursor:pointer;
+    margin-top:20px;
+    transition:transform 0.15s ease;
+  }
+  .btn:active{ transform:scale(0.96); }
+  .btn.red{ background:var(--cranberry); }
+  .btn.ghost{ background:transparent; color:var(--pine); border:2px solid var(--pine); padding:12px 26px; }
+  .btn:disabled{ opacity:0.4; cursor:not-allowed; }
+
+  .answer-row{ display:flex; gap:10px; margin-top:18px; flex-wrap:wrap; }
+  input[type="text"]{
+    flex:1; min-width:180px;
+    padding:14px 16px;
+    border-radius:12px;
+    border:2px solid #d8d0bb;
+    font-size:1.05rem;
+    font-family:'Inter', sans-serif;
+  }
+  input[type="text"]:focus{ outline:none; border-color:var(--grinch-dark); }
+
+  .feedback{ margin-top:14px; font-weight:700; font-size:0.95rem; min-height:1.3em; }
+  .feedback.ok{ color:var(--grinch-dark); }
+  .feedback.bad{ color:var(--cranberry); }
+
+  .hint-btn{
+    background:none; border:none; color:var(--pine-light);
+    text-decoration:underline; font-size:0.88rem; cursor:pointer; padding:0; margin-top:12px;
+  }
+  .hint-box{ display:none; margin-top:10px; background:#f0ead7; border-radius:10px; padding:10px 14px; font-size:0.92rem; }
+  .hint-box.show{ display:block; }
+
+  /* multiple choice tiles */
+  .choices{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:20px; }
+  .choice-tile{
+    background:#f0ead7;
+    border:2px solid transparent;
+    border-radius:16px;
+    padding:18px 14px;
+    text-align:center;
+    cursor:pointer;
+    font-weight:700;
+    transition:all 0.15s ease;
+  }
+  .choice-tile .emoji{ font-size:1.8rem; display:block; margin-bottom:6px; }
+  .choice-tile:hover{ border-color:var(--grinch-dark); }
+  .choice-tile.wrong{ background:#f6d9dc; animation:shake 0.4s; }
+  .choice-tile.right{ background:#dcebb8; border-color:var(--grinch-dark); }
+  @keyframes shake{ 20%,60%{ transform:translateX(-6px); } 40%,80%{ transform:translateX(6px); } }
+  @media (max-width:480px){ .choices{ grid-template-columns:1fr; } }
+
+  /* letter tiles */
+  .scramble-wrap{ margin-top:20px; }
+  .answer-slots{ display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; min-height:52px; }
+  .slot-gap{ width:14px; flex-shrink:0; }
+  .slot-group, .tile-group{ display:flex; gap:8px; }
+  .answer-slots .slot{
+    width:44px; height:48px;
+    border:2px dashed #c9bf9f;
+    border-radius:10px;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:1.2rem;
+    font-family:'Space Mono', monospace;
+    color:var(--pine);
+    background:#fff;
+  }
+  .tile-bank{ display:flex; gap:8px; flex-wrap:wrap; }
+  .tile{
+    width:44px; height:48px;
+    background:var(--pine);
+    color:var(--cream);
+    border-radius:10px;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:1.2rem;
+    font-family:'Space Mono', monospace;
+    cursor:pointer;
+    user-select:none;
+    transition:opacity 0.15s ease, transform 0.15s ease;
+  }
+  .tile:hover{ transform:translateY(-3px); }
+  .tile.used{ opacity:0.25; pointer-events:none; }
+
+  /* cipher strip */
+  .cipher-text{
+    font-family:'Space Mono', monospace;
+    font-size:1.4rem;
+    letter-spacing:0.15em;
+    background:var(--pine);
+    color:var(--grinch-light);
+    padding:16px 18px;
+    border-radius:14px;
+    text-align:center;
+    margin:18px 0;
+  }
+  .alpha-strip{
+    font-family:'Space Mono', monospace;
+    font-size:0.78rem;
+    background:#f0ead7;
+    border-radius:10px;
+    padding:10px;
+    overflow-x:auto;
+    margin-bottom:10px;
+  }
+  .alpha-row{ display:flex; white-space:nowrap; }
+  .alpha-row + .alpha-row{ margin-top:4px; }
+  .alpha-label{ display:inline-block; width:50px; flex-shrink:0; font-weight:700; }
+  .alpha-letters{ letter-spacing:2px; }
+
+  /* final lock */
+  .padlock{
+    font-size:3.6rem;
+    text-align:center;
+    margin-bottom:8px;
+    transition:transform 0.3s ease;
+  }
+  .padlock.shake{ animation:shake 0.4s; }
+  .padlock.open{ transform:scale(1.2) rotate(-8deg); }
+  .combo-row{ display:flex; gap:10px; justify-content:center; margin-top:16px; }
+  .combo-row input{
+    width:64px; text-align:center;
+    font-family:'Space Mono', monospace;
+    font-size:1.4rem; font-weight:700;
+    padding:12px 0;
+    border-radius:12px; border:2px solid #d8d0bb;
+    text-transform:uppercase;
+  }
+  .combo-row input:focus{ outline:none; border-color:var(--cranberry); }
+
+  .notebook-recall{
+    background:#f0ead7;
+    border-radius:12px;
+    padding:12px 16px;
+    font-size:0.88rem;
+    margin:16px 0;
+  }
+  .notebook-recall b{ color:var(--cranberry-dark); }
+
+  .chapter-icon{ font-size:2.6rem; margin-bottom:6px; }
+  .chapter-image, .final-image{
+    width:100%; max-height:240px; object-fit:cover; border-radius:18px;
+    margin:0 auto 18px; display:block; box-shadow:0 14px 30px rgba(0,0,0,0.3);
+  }
+
+  body:not(.game-started) .topbar,
+  body:not(.game-started) .arcade-toggle{ display:none !important; }
+
+  .hero-image{
+    width:100%; max-height:300px; object-fit:cover; border-radius:18px;
+    margin-bottom:18px; display:block; box-shadow:0 14px 30px rgba(0,0,0,0.3);
+  }
+
+  .stage[data-stage="curtain"]{ padding:0; }
+  .curtain-split{ display:flex; width:100%; min-height:100vh; }
+  .curtain-image{
+    flex:0 0 50%;
+    width:50%; height:100vh;
+    display:block;
+    object-fit:contain; object-position:center;
+    background:#1a2e1c;
+  }
+  .curtain-content{
+    flex:1 1 50%;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:32px; padding:40px; text-align:center;
+    background:#5b8739;
+  }
+  .curtain-tagline{
+    font-family:'Fraunces',serif; font-weight:900;
+    font-size:clamp(2rem, 4.5vw, 3.4rem); line-height:1.12;
+    color:var(--cream);
+  }
+  .curtain-buttons{ display:flex; gap:20px; align-items:center; justify-content:center; flex-wrap:wrap; }
+  #curtainYes{ transition:transform 0.25s cubic-bezier(.34,1.56,.64,1); }
+  @media (max-width:700px){
+    .curtain-split{ flex-direction:column; }
+    .curtain-image{ width:100%; height:42vh; }
+    .curtain-content{ min-height:58vh; padding:28px 22px; }
+  }
+
+  .final-icon{ font-size:3.6rem; margin-bottom:10px; }
+  .certificate{
+    border:3px double var(--gold);
+    border-radius:16px;
+    padding:20px;
+    margin-top:18px;
+    text-align:center;
+  }
+  .certificate .time{ font-family:'Space Mono', monospace; font-size:1.6rem; font-weight:700; color:var(--grinch-dark); }
+
+  #confettiLayer{ position:fixed; inset:0; pointer-events:none; z-index:40; overflow:hidden; display:none; }
+  .confetti{ position:absolute; top:-5%; animation:confettiFall 2.6s linear forwards; border-radius:2px; }
+  @keyframes confettiFall{
+    to{ transform:translateY(112vh) rotate(540deg); opacity:0.3; }
+  }
+
+  /* ---------- Arcade ---------- */
+  .arcade-toggle{
+    position:fixed; bottom:20px; left:20px;
+    z-index:25;
+    background:var(--grinch);
+    color:var(--pine);
+    border:none;
+    border-radius:999px;
+    padding:12px 18px;
+    font-family:'Inter', sans-serif;
+    font-weight:800;
+    font-size:0.88rem;
+    cursor:pointer;
+    box-shadow:0 10px 24px rgba(0,0,0,0.35);
+    display:inline-flex; align-items:center; gap:6px;
+    transition:transform 0.15s;
+  }
+  .arcade-toggle.locked{ background:#8a8678; color:#f1ede0; }
+  .arcade-toggle.shake{ animation:arcadeShake 0.4s; }
+  @keyframes arcadeShake{
+    0%,100%{ transform:translateX(0); }
+    25%{ transform:translateX(-6px); }
+    75%{ transform:translateX(6px); }
+  }
+
+  .arcade-grid{
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:16px; margin-top:22px;
+  }
+  .arcade-tile{
+    background:#f0ead7;
+    border:2px solid transparent;
+    border-radius:18px;
+    padding:22px 16px;
+    text-align:center;
+    cursor:pointer;
+    transition:all 0.15s ease;
+  }
+  .arcade-tile:hover{ border-color:var(--grinch-dark); transform:translateY(-2px); }
+  .arcade-tile .icon{ font-size:2.2rem; display:block; margin-bottom:8px; }
+  .arcade-tile b{ display:block; font-family:'Fraunces',serif; font-size:1.05rem; color:var(--pine); margin-bottom:4px; }
+  .arcade-tile .sub{ display:block; font-size:0.8rem; color:#7a7262; }
+  @media (max-width:480px){ .arcade-grid{ grid-template-columns:1fr; } }
+
+  .tf-statement{
+    text-align:center; font-weight:700; font-size:1.15rem; color:var(--pine);
+    margin:16px 0 22px; line-height:1.45; min-height:3.4em; display:flex; align-items:center; justify-content:center;
+  }
+  .tf-buttons{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .tf-btn{
+    padding:22px 0; border-radius:16px; border:2px solid transparent;
+    font-family:'Fraunces',serif; font-weight:800; font-size:1.2rem;
+    cursor:pointer; transition:all 0.15s ease;
+  }
+  .tf-btn.true{ background:#dcebb8; color:var(--grinch-dark); }
+  .tf-btn.false{ background:#f6d9dc; color:var(--cranberry-dark); }
+  .tf-btn:hover{ transform:translateY(-2px); }
+  .tf-btn:disabled{ opacity:0.6; cursor:default; transform:none; }
+  @media (max-width:480px){ .tf-buttons{ grid-template-columns:1fr; } }
+
+  .lb-row{
+    display:flex; align-items:center; gap:12px;
+    background:#f0ead7; border-radius:12px; padding:12px 18px; margin-bottom:8px;
+  }
+  .lb-row.top1{ background:var(--grinch-light); }
+  .lb-rank{ font-family:'Space Mono',monospace; font-weight:800; font-size:1.1rem; color:var(--pine); width:28px; flex-shrink:0; }
+  .lb-name{ flex:1; font-family:'Fraunces',serif; font-weight:700; color:var(--pine); text-align:left; }
+  .lb-total{ font-family:'Space Mono',monospace; font-weight:800; color:var(--cranberry-dark); flex-shrink:0; }
+
+  /* ---------- Memory game ---------- */
+  .memory-grid{
+    display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-top:16px;
+  }
+  .memory-card{ aspect-ratio:1; perspective:800px; cursor:pointer; }
+  .memory-card-inner{
+    position:relative; width:100%; height:100%;
+    transform-style:preserve-3d;
+    transition:transform 0.45s cubic-bezier(.2,.9,.3,1);
+  }
+  .memory-card.flipped .memory-card-inner,
+  .memory-card.matched .memory-card-inner{ transform:rotateY(180deg); }
+  .memory-face{
+    position:absolute; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    border-radius:12px;
+    backface-visibility:hidden;
+    overflow:hidden;
+  }
+  .memory-face.back{ background:var(--pine); font-size:1.6rem; }
+  .memory-face.front{
+    background:#FBF4E4;
+    transform:rotateY(180deg);
+    flex-direction:column;
+    padding:4px;
+    border:2px solid #e8dcc0;
+  }
+  .memory-face.front img{ width:76%; height:76%; object-fit:contain; }
+  .memory-face.front b{ font-family:'Space Mono',monospace; font-size:0.72rem; text-align:center; color:var(--pine); line-height:1.25; padding:0 2px; }
+  .memory-card.matched .memory-face.front{ background:var(--grinch-light); border-color:var(--grinch-dark); }
+  @media (max-width:480px){ .memory-grid{ grid-template-columns:repeat(3,1fr); gap:8px; } }
+
+  /* ---------- Catch game ---------- */
+  .catch-stage-word{
+    text-align:center; font-family:'Fraunces',serif; font-weight:700;
+    font-size:1.3rem; color:var(--pine); margin:6px 0 10px;
+  }
+  .catch-score-row{
+    display:flex; justify-content:space-between; font-family:'Space Mono',monospace;
+    font-size:0.85rem; color:#7a7262; margin-bottom:4px;
+  }
+  .catch-field{
+    position:relative; width:100%; height:340px;
+    background:linear-gradient(to bottom, #e8f2d8, #f0ead7);
+    border-radius:16px; overflow:hidden;
+  }
+  .catch-bubble{
+    position:absolute; top:-50px;
+    min-width:64px;
+    padding:10px 14px;
+    background:var(--pine);
+    color:var(--cream);
+    border-radius:999px;
+    font-weight:700;
+    font-size:0.88rem;
+    white-space:nowrap;
+    text-align:center;
+    cursor:pointer;
+    animation:catchFall linear forwards;
+  }
+  .catch-bubble.wrong-pick{ background:var(--cranberry); }
+  @keyframes catchFall{ to{ top:100%; } }
+
+  /* ---------- Guess the Word ---------- */
+  .hangman-word{
+    font-family:'Space Mono',monospace; font-size:1.8rem; letter-spacing:0.25em;
+    text-align:center; margin:14px 0; color:var(--pine); font-weight:700;
+  }
+  .hangman-gifts{ text-align:center; font-size:1.4rem; margin-bottom:14px; letter-spacing:4px; }
+  .hangman-keyboard{ display:grid; grid-template-columns:repeat(9,1fr); gap:6px; }
+  .hangman-key{
+    background:var(--pine); color:var(--cream); border:none; border-radius:8px;
+    padding:10px 0; font-weight:700; font-family:'Space Mono',monospace; cursor:pointer; font-size:0.9rem;
+  }
+  .hangman-key:disabled{ opacity:0.3; cursor:not-allowed; }
+  .hangman-key.correct{ background:var(--grinch-dark); }
+  .hangman-key.wrong{ background:var(--cranberry); }
+  @media (max-width:480px){
+    .hangman-keyboard{ grid-template-columns:repeat(7,1fr); }
+    .hangman-word{ font-size:1.3rem; }
+  }
+
+  @media (max-width:480px){
+    .card{ padding:26px 22px; }
+    h1.hl{ font-size:1.8rem; }
+    .combo-row input{ width:50px; font-size:1.1rem; }
+  }
+</style>
+</head>
+<body>
+
+<div id="snowLayer"></div>
+<div id="confettiLayer"></div>
+
+<div class="topbar">
+  <div class="chapter-progress" id="chapterProgress"></div>
+  <div class="puzzle-count mono" id="puzzleCount"></div>
+  <div class="timer mono" id="timer">20:00</div>
+</div>
+
+<button class="notebook-toggle" id="notebookToggle" onclick="toggleNotebook()">📓 Notebook (<span id="notebookCount">0</span>)</button>
+<div class="notebook-panel" id="notebookPanel">
+  <button class="notebook-close" onclick="toggleNotebook()">✕</button>
+  <h3 class="hl">Detective Notebook</h3>
+  <div class="sub">Every clue you find gets collected here.</div>
+  <div id="notebookList"></div>
+</div>
+
+<button class="arcade-toggle" id="arcadeToggle" onclick="openArcade()">🎮 Mini-Games</button>
+
+<!-- CURTAIN / INTRO GATE -->
+<div class="stage active" data-stage="curtain">
+  <div class="curtain-split">
+    <img class="curtain-image" src="bilder/scenes/grinch-max-poster.jpg" alt="The Grinch and his dog Max">
+    <div class="curtain-content">
+      <div class="curtain-tagline">Are you grinch enough?</div>
+      <div class="curtain-buttons">
+        <button class="btn red" id="curtainYes" onclick="curtainYes()">Yes</button>
+        <button class="btn ghost" id="curtainNo" onclick="curtainNo()">No</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LANDING -->
+<div class="stage" data-stage="landing">
+  <div class="card wide" style="text-align:center;">
+    <img class="hero-image" src="bilder/scenes/ch1-whoville-wide.jpg" alt="Whoville, full of houses, ready for Christmas">
+    <div class="tag mono">Mission Briefing</div>
+    <h1 class="hl">🎄 Save Christmas! 🎄</h1>
+    <div class="story" style="text-align:left;">
+      <p>Far away from Whoville, on top of a cold, dark mountain, there lives a <span class="gloss" onclick="toggleGloss(this, event)">grumpy<span class="gloss-tooltip">griesgrämig</span></span>, green creature. His name is <b>the Grinch</b>, and he lives all alone in a cave. He hates everything about Christmas, but what he really cannot stand is the noise — all that singing, every single year.</p>
+      <p>This year, the Grinch has a plan: he wants to stop Christmas forever. On Christmas Eve, he puts on a <span class="gloss" onclick="toggleGloss(this, event)">disguise<span class="gloss-tooltip">Verkleidung</span></span> and <span class="gloss" onclick="toggleGloss(this, event)">sneaks<span class="gloss-tooltip">schleicht sich</span></span> down into Whoville with his loyal dog, Max. House by house, he steals the presents, the trees, and even the food for the Christmas feast.</p>
+      <p>You have found an old detective notebook with <span class="gloss" onclick="toggleGloss(this, event)">clues<span class="gloss-tooltip">Hinweise</span></span> about this story. <span class="gloss" onclick="toggleGloss(this, event)">Solve<span class="gloss-tooltip">Löse</span></span> 8 puzzles across 3 chapters to find out what really happens — and save Christmas before time runs out!</p>
+    </div>
+    <div class="answer-row" style="justify-content:center;">
+      <input type="text" id="teamName" placeholder="Enter your name …" style="max-width:280px;">
+    </div>
+    <button class="btn red" onclick="startGame()">Start the mission →</button>
+  </div>
+</div>
+
+<!-- CHAPTER INTRO 1 -->
+<div class="stage" data-stage="ch1-intro">
+  <div class="card" style="text-align:center;">
+    <img class="chapter-image" src="bilder/scenes/ch1-whoville-wide.jpg" alt="Whoville seen from the mountain">
+    <div class="tag mono">Chapter 1 of 3</div>
+    <h1 class="hl">Whoville Before Christmas</h1>
+    <p>Down in Whoville, everyone is getting ready for the biggest celebration of the year. But high above the town, somebody is watching — and he is not happy about it.</p>
+    <button class="btn" onclick="goTo('p1')">Continue →</button>
+  </div>
+</div>
+
+<!-- P1 -->
+<div class="stage" data-stage="p1">
+  <div class="card">
+    <img class="chapter-image" src="bilder/scenes/p1-grumpy-wakeup.jpg" alt="The Grinch, grumpy, waking up in his cave">
+    <div class="tag mono">Puzzle 1 of 8</div>
+    <h2 class="hl">The Grinch's complaint</h2>
+    <p>Every year, the Whos down in Whoville celebrate Christmas together. But the Grinch, up on his mountain, cannot stand one thing about their celebration.</p>
+    <p><b>Question:</b> What does the Grinch complain about the most?</p>
+    <div class="choices" id="choices-p1">
+      <div class="choice-tile" data-correct="false" onclick="choicePick(this,'p1')"><span class="emoji">🎁</span>The presents</div>
+      <div class="choice-tile" data-correct="true" onclick="choicePick(this,'p1')"><span class="emoji">📢</span>The noise and the singing</div>
+      <div class="choice-tile" data-correct="false" onclick="choicePick(this,'p1')"><span class="emoji">❄️</span>The cold weather</div>
+      <div class="choice-tile" data-correct="false" onclick="choicePick(this,'p1')"><span class="emoji">🍗</span>The Christmas feast</div>
+    </div>
+    <div class="feedback" id="feedback-p1"></div>
+  </div>
+</div>
+
+<!-- P2 -->
+<div class="stage" data-stage="p2">
+  <div class="card">
+    <img class="chapter-image" src="bilder/scenes/p2-grumpy-bed.jpg" alt="The Grinch lying in bed at home">
+    <div class="tag mono">Puzzle 2 of 8</div>
+    <h2 class="hl">Not a resident of Whoville</h2>
+    <p>The Grinch never joins the Whos in town. He prefers to watch Whoville from a distance, all alone.</p>
+    <p><b>Question:</b> Where exactly does the Grinch live?</p>
+    <div class="choices" id="choices-p2">
+      <div class="choice-tile" data-correct="false" onclick="choicePick(this,'p2')"><span class="emoji">🏠</span>A small house in Whoville</div>
+      <div class="choice-tile" data-correct="true" onclick="choicePick(this,'p2')"><span class="emoji">🏔️</span>A cave on a mountain</div>
+      <div class="choice-tile" data-correct="false" onclick="choicePick(this,'p2')"><span class="emoji">🧊</span>An igloo in the snow</div>
+      <div class="choice-tile" data-correct="false" onclick="choicePick(this,'p2')"><span class="emoji">🌳</span>A treehouse in the forest</div>
+    </div>
+    <div class="feedback" id="feedback-p2"></div>
+  </div>
+</div>
+
+<!-- CHAPTER INTRO 2 -->
+<div class="stage" data-stage="ch2-intro">
+  <div class="card" style="text-align:center;">
+    <img class="chapter-image" src="bilder/scenes/ch2-disguise-cookie.jpg" alt="The Grinch in disguise, holding a Santa-shaped cookie">
+    <div class="tag mono">Chapter 2 of 3</div>
+    <h1 class="hl">The Grinch's Plan</h1>
+    <p>The Grinch has decided: this year, Christmas is cancelled. On Christmas Eve, he gets ready for his secret mission into Whoville — and he is not going alone.</p>
+    <button class="btn" onclick="goTo('p3')">Continue →</button>
+  </div>
+</div>
+
+<!-- P3: letter scramble MAX -->
+<div class="stage" data-stage="p3">
+  <div class="card">
+    <img class="chapter-image" src="bilder/scenes/p3-chess-max.jpg" alt="The Grinch playing chess with his dog">
+    <div class="tag mono">Puzzle 3 of 8</div>
+    <h2 class="hl">The Grinch's best friend</h2>
+    <p>The Grinch does not have any friends in Whoville. But he is not completely alone — he has one loyal dog who goes everywhere with him, even on his sneaky Christmas Eve mission.</p>
+    <p><b>Task:</b> Click the letter tiles in the right order to spell out a short sentence about the dog.</p>
+    <div class="scramble-wrap">
+      <div class="answer-slots" id="slots-p3"></div>
+      <div class="tile-bank" id="tiles-p3"></div>
+    </div>
+    <div class="answer-row">
+      <button class="btn ghost" onclick="resetScramble('p3')">Reset</button>
+      <button class="btn" onclick="checkScramble('p3', P3_WORD, 'MAX')">Check</button>
+    </div>
+    <div class="feedback" id="feedback-p3"></div>
+    <button class="hint-btn" onclick="showHint('p3')">Need a hint?</button>
+    <div class="hint-box" id="hint-p3">Hint: He sometimes has to wear fake antlers to look like a reindeer.</div>
+  </div>
+</div>
+
+<!-- P4: cipher Mount Crumpit -->
+<div class="stage" data-stage="p4">
+  <div class="card">
+    <div class="tag mono">Puzzle 4 of 8</div>
+    <h2 class="hl">A coded location</h2>
+    <p>You found a note in the Grinch's handwriting, but it's written in a secret code. Every letter has been shifted forward by one in the alphabet (A→B, B→C, C→D …).</p>
+    <div class="alpha-strip" id="alphaStrip"></div>
+    <div class="cipher-text">NPVOU DSVNQJU</div>
+    <p><b>Task:</b> Shift each letter BACK by one to decode the message, then type the real name.</p>
+    <div class="answer-row">
+      <input type="text" id="answer-p4" placeholder="Type the decoded name …">
+      <button class="btn" onclick="checkText('p4')">Check</button>
+    </div>
+    <div class="feedback" id="feedback-p4"></div>
+    <button class="hint-btn" onclick="showHint('p4')">Need a hint?</button>
+    <div class="hint-box" id="hint-p4">Hint: It's the mountain where the Grinch lives (think back to Puzzle 2) — a place name, 2 words, starting with "Mount".</div>
+  </div>
+</div>
+
+<!-- P5: disguise -->
+<div class="stage" data-stage="p5">
+  <div class="card">
+    <img class="chapter-image" src="bilder/scenes/p5-santa-disguise.jpg" alt="The Grinch disguised as Santa Claus">
+    <div class="tag mono">Puzzle 5 of 8</div>
+    <h2 class="hl">A clever disguise</h2>
+    <p>To sneak into every house in Whoville without anyone getting suspicious, the Grinch disguises himself as someone that every child trusts completely on Christmas Eve.</p>
+    <p><b>Question:</b> Who does the Grinch pretend to be?</p>
+    <div class="choices" id="choices-p5">
+      <div class="choice-tile" data-correct="true" onclick="choicePick(this,'p5')"><span class="emoji">🎅</span>Santa Claus</div>
+      <div class="choice-tile" data-correct="false" onclick="choicePick(this,'p5')"><span class="emoji">🧝</span>An elf</div>
+      <div class="choice-tile" data-correct="false" onclick="choicePick(this,'p5')"><span class="emoji">⛄</span>A snowman</div>
+      <div class="choice-tile" data-correct="false" onclick="choicePick(this,'p5')"><span class="emoji">🦌</span>A reindeer</div>
+    </div>
+    <div class="feedback" id="feedback-p5"></div>
+  </div>
+</div>
+
+<!-- CHAPTER INTRO 3 -->
+<div class="stage" data-stage="ch3-intro">
+  <div class="card" style="text-align:center;">
+    <img class="chapter-image" src="bilder/scenes/ch3-thinking.png" alt="The Grinch, deep in thought">
+    <div class="tag mono">Chapter 3 of 3</div>
+    <h1 class="hl">Christmas Morning</h1>
+    <p>The Grinch has taken everything — every present, every tree, every last bit of food. He climbs back up his mountain and waits for the Whos to wake up and cry. But something unexpected happens …</p>
+    <button class="btn" onclick="goTo('p6')">Continue →</button>
+  </div>
+</div>
+
+<!-- P6: heart grows -->
+<div class="stage" data-stage="p6">
+  <div class="card">
+    <div class="tag mono">Puzzle 6 of 8</div>
+    <h2 class="hl">A heart that grows</h2>
+    <p>On Christmas morning, the Grinch watches Whoville from his mountain. But instead of crying, the Whos all hold hands and sing anyway — even without any presents. Something inside the Grinch changes.</p>
+    <p><b>Task:</b> Complete the sentence: "His heart grew three ______."</p>
+    <div class="answer-row">
+      <input type="text" id="answer-p6" placeholder="Type your answer …">
+      <button class="btn" onclick="checkText('p6')">Check</button>
+    </div>
+    <div class="feedback" id="feedback-p6"></div>
+    <button class="hint-btn" onclick="showHint('p6')">Need a hint?</button>
+    <div class="hint-box" id="hint-p6">Hint: Small, medium, large, extra large — this word describes how big something is.</div>
+  </div>
+</div>
+
+<!-- P7: roast beast -->
+<div class="stage" data-stage="p7">
+  <div class="card">
+    <img class="chapter-image" src="bilder/scenes/p7-whoville-night.jpg" alt="Whoville, festively lit up at night">
+    <div class="tag mono">Puzzle 7 of 8</div>
+    <h2 class="hl">Bringing it all back</h2>
+    <p>The Grinch rushes back down to Whoville. He returns every present, every tree, and all the food — and he even carves the big Christmas dinner himself, so he can join the feast with the Whos.</p>
+    <p><b>Question:</b> This famous Christmas dish has a funny name in the story. It rhymes a little — one word means "cooked", the other is what you call a big animal you eat. What is it called?</p>
+    <div class="answer-row">
+      <input type="text" id="answer-p7" placeholder="Type your answer (2 words) …">
+      <button class="btn" onclick="checkText('p7')">Check</button>
+    </div>
+    <div class="feedback" id="feedback-p7"></div>
+    <button class="hint-btn" onclick="showHint('p7')">Need a hint?</button>
+    <div class="hint-box" id="hint-p7">Hint: Roast ______. Think of a big, impressive meat dish.</div>
+  </div>
+</div>
+
+<!-- P8: final combination lock -->
+<div class="stage" data-stage="p8">
+  <div class="card" style="text-align:center;">
+    <div class="tag mono">Final Lock</div>
+    <div class="padlock" id="padlock">🔒</div>
+    <h2 class="hl">Unlock Christmas</h2>
+    <p style="text-align:left;">Check your notebook. Combine 3 clues you already found to build the final code:</p>
+    <div class="notebook-recall" style="text-align:left;">
+      1️⃣ The <b>number</b> of sizes the Grinch's heart grew<br>
+      2️⃣ The <b>first letter</b> of the dog's name<br>
+      3️⃣ The <b>first letter</b> of the second word in the mountain's name
+    </div>
+    <div class="combo-row">
+      <input type="text" maxlength="1" id="combo1" placeholder="#">
+      <input type="text" maxlength="1" id="combo2" placeholder="A">
+      <input type="text" maxlength="1" id="combo3" placeholder="A">
+    </div>
+    <button class="btn red" onclick="checkCombo()">Open the lock</button>
+    <div class="feedback" id="feedback-p8" style="text-align:center;"></div>
+    <button class="hint-btn" onclick="showHint('p8')">Need a hint?</button>
+    <div class="hint-box" id="hint-p8">Hint: Open your 📓 Notebook (bottom right) to re-read your earlier answers.</div>
+  </div>
+</div>
+
+<!-- END -->
+<div class="stage" data-stage="end">
+  <div class="card" style="text-align:center;">
+    <img class="final-image" src="bilder/scenes/finale-joy.jpg" alt="The Grinch, happy, with his arms raised">
+    <div class="tag mono">Mission Complete</div>
+    <h1 class="hl">You saved Christmas!</h1>
+    <p>Well done! You solved all 8 puzzles. Just like the Grinch, you now know the real story of Whoville — and that Christmas means a little bit more than presents and trees.</p>
+    <div class="certificate">
+      <div style="font-family:'Fraunces',serif; font-size:1.1rem; margin-bottom:6px;" id="certTeam">Team</div>
+      <div class="time" id="certTime">00:00</div>
+      <div style="font-size:0.8rem; color:#7a7262; margin-top:4px;">minutes to save Christmas</div>
+    </div>
+    <p style="margin-top:20px;"><i>Talk with your group: what does Christmas mean to YOU? Share your ideas with the class.</i></p>
+  </div>
+</div>
+
+<!-- ARCADE HUB -->
+<div class="stage" data-stage="arcade-hub">
+  <div class="card wide" style="text-align:center;">
+    <div class="tag mono">Just for fun</div>
+    <h1 class="hl">🎮 Mini-Games</h1>
+    <p>Take a short break and practise some Christmas vocabulary — no timer, no pressure.</p>
+    <div class="arcade-grid">
+      <div class="arcade-tile" onclick="startMemoryGame()">
+        <span class="icon">🧠</span>
+        <b>Memory Match</b>
+        <span class="sub">Match the picture to the English word</span>
+      </div>
+      <div class="arcade-tile" onclick="startCatchGame()">
+        <span class="icon">🎁</span>
+        <b>Catch the Word</b>
+        <span class="sub">Tap the correct English translation</span>
+      </div>
+      <div class="arcade-tile" onclick="startScrambleGame()">
+        <span class="icon">🔤</span>
+        <b>Unscramble</b>
+        <span class="sub">Tap the letters in the right order</span>
+      </div>
+      <div class="arcade-tile" onclick="startHangmanGame()">
+        <span class="icon">🔍</span>
+        <b>Guess the Word</b>
+        <span class="sub">Guess the English word, letter by letter</span>
+      </div>
+      <div class="arcade-tile" onclick="startQuizGame()">
+        <span class="icon">⚡</span>
+        <b>Speed Quiz</b>
+        <span class="sub">8 quick vocabulary questions</span>
+      </div>
+      <div class="arcade-tile" onclick="startTrueFalseGame()">
+        <span class="icon">✅</span>
+        <b>True or False</b>
+        <span class="sub">10 quick fact-or-fake statements</span>
+      </div>
+    </div>
+    <div class="answer-row" style="justify-content:center; margin-top:22px;">
+      <button class="btn" onclick="openLeaderboard()">🏆 Leaderboard</button>
+      <button class="btn ghost" onclick="goTo(returnStage)">← Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- MEMORY GAME -->
+<div class="stage" data-stage="game-memory">
+  <div class="card wide">
+    <div class="tag mono">Memory Match</div>
+    <h2 class="hl">Find the 6 pairs</h2>
+    <div class="catch-score-row">
+      <span>Moves: <b id="memMoves">0</b></span>
+      <span>Pairs: <b id="memPairs">0</b> / 6</span>
+    </div>
+    <div class="memory-grid" id="memoryGrid"></div>
+    <div class="answer-row" style="justify-content:center;">
+      <button class="btn ghost" onclick="startMemoryGame()">Shuffle again</button>
+      <button class="btn ghost" onclick="goTo('arcade-hub')">← Mini-Games</button>
+    </div>
+  </div>
+</div>
+
+<!-- CATCH THE WORD -->
+<div class="stage" data-stage="game-catch">
+  <div class="card wide">
+    <div class="tag mono">Catch the Word</div>
+    <h2 class="hl">Tap the correct translation</h2>
+    <div class="catch-score-row">
+      <span>Round: <b id="catchRound">1</b> / 10</span>
+      <span>Score: <b id="catchScore">0</b></span>
+    </div>
+    <div class="catch-stage-word" id="catchTargetWord">—</div>
+    <div class="catch-field" id="catchField"></div>
+    <div id="catchResult" style="display:none; text-align:center; margin-top:16px;">
+      <h2 class="hl">Round complete!</h2>
+      <p id="catchResultText"></p>
+    </div>
+    <div class="answer-row" style="justify-content:center;" id="catchQuitRow">
+      <button class="btn ghost" onclick="startCatchGame()">Play again</button>
+      <button class="btn ghost" onclick="goTo('arcade-hub')">← Mini-Games</button>
+    </div>
+  </div>
+</div>
+
+<!-- UNSCRAMBLE -->
+<div class="stage" data-stage="game-scramble">
+  <div class="card wide">
+    <div class="tag mono">Unscramble</div>
+    <h2 class="hl">Unscramble the English word</h2>
+    <div class="catch-score-row">
+      <span>Round: <b id="scrRound">1</b> / 6</span>
+      <span>Score: <b id="scrScore">0</b></span>
+    </div>
+    <div id="scrPlayArea">
+      <div class="catch-stage-word" id="scrClue">—</div>
+      <div class="scramble-wrap">
+        <div class="answer-slots" id="scrSlots"></div>
+        <div class="tile-bank" id="scrTiles"></div>
+      </div>
+      <div class="answer-row">
+        <button class="btn ghost" onclick="resetScrambleRound()">Reset letters</button>
+        <button class="btn" onclick="checkScrambleRound()">Check</button>
+      </div>
+      <div class="feedback" id="scrFeedback"></div>
+    </div>
+    <div id="scrResult" style="display:none; text-align:center; margin-top:10px;">
+      <h2 class="hl">Round complete!</h2>
+      <p id="scrResultText"></p>
+    </div>
+    <div class="answer-row" style="justify-content:center;">
+      <button class="btn ghost" onclick="startScrambleGame()">Play again</button>
+      <button class="btn ghost" onclick="goTo('arcade-hub')">← Mini-Games</button>
+    </div>
+  </div>
+</div>
+
+<!-- GUESS THE WORD -->
+<div class="stage" data-stage="game-hangman">
+  <div class="card wide">
+    <div class="tag mono">Guess the Word</div>
+    <h2 class="hl">Save the presents — guess the letters!</h2>
+    <div class="catch-score-row">
+      <span>Round: <b id="hmRound">1</b> / 5</span>
+      <span>Solved: <b id="hmScore">0</b></span>
+    </div>
+    <div id="hmPlayArea">
+      <div class="catch-stage-word" id="hmClue">—</div>
+      <div class="hangman-word" id="hmWordDisplay"></div>
+      <div class="hangman-gifts" id="hmGifts"></div>
+      <div class="hangman-keyboard" id="hmKeyboard"></div>
+      <div class="feedback" id="hmFeedback"></div>
+    </div>
+    <div id="hmResult" style="display:none; text-align:center; margin-top:10px;">
+      <h2 class="hl">Round complete!</h2>
+      <p id="hmResultText"></p>
+    </div>
+    <div class="answer-row" style="justify-content:center;">
+      <button class="btn ghost" onclick="startHangmanGame()">Play again</button>
+      <button class="btn ghost" onclick="goTo('arcade-hub')">← Mini-Games</button>
+    </div>
+  </div>
+</div>
+
+<!-- SPEED QUIZ -->
+<div class="stage" data-stage="game-quiz">
+  <div class="card wide">
+    <div class="tag mono">Speed Quiz</div>
+    <h2 class="hl">Quick vocabulary quiz</h2>
+    <div class="catch-score-row">
+      <span>Question: <b id="quizRound">1</b> / 8</span>
+      <span>Score: <b id="quizScore">0</b></span>
+    </div>
+    <div id="quizPlayArea">
+      <p id="quizPrompt" style="text-align:center; font-weight:700; font-size:1.1rem; color:var(--pine);">—</p>
+      <div class="choices" id="quizChoices"></div>
+      <div class="feedback" id="quizFeedback"></div>
+    </div>
+    <div id="quizResult" style="display:none; text-align:center; margin-top:10px;">
+      <h2 class="hl">Quiz complete!</h2>
+      <p id="quizResultText"></p>
+    </div>
+    <div class="answer-row" style="justify-content:center;">
+      <button class="btn ghost" onclick="startQuizGame()">Play again</button>
+      <button class="btn ghost" onclick="goTo('arcade-hub')">← Mini-Games</button>
+    </div>
+  </div>
+</div>
+
+<!-- TRUE OR FALSE SPRINT -->
+<div class="stage" data-stage="game-truefalse">
+  <div class="card wide">
+    <div class="tag mono">True or False Sprint</div>
+    <h2 class="hl">Fact or fake?</h2>
+    <div class="catch-score-row">
+      <span>Statement: <b id="tfRound">1</b> / 10</span>
+      <span>Score: <b id="tfScore">0</b></span>
+    </div>
+    <div id="tfPlayArea">
+      <div class="tf-statement" id="tfStatement">—</div>
+      <div class="tf-buttons">
+        <button class="tf-btn true" id="tfBtnTrue" onclick="answerTrueFalse(true)">True</button>
+        <button class="tf-btn false" id="tfBtnFalse" onclick="answerTrueFalse(false)">False</button>
+      </div>
+      <div class="feedback" id="tfFeedback" style="text-align:center;"></div>
+    </div>
+    <div id="tfResult" style="display:none; text-align:center; margin-top:10px;">
+      <h2 class="hl">Sprint complete!</h2>
+      <p id="tfResultText"></p>
+    </div>
+    <div class="answer-row" style="justify-content:center;">
+      <button class="btn ghost" onclick="startTrueFalseGame()">Play again</button>
+      <button class="btn ghost" onclick="goTo('arcade-hub')">← Mini-Games</button>
+    </div>
+  </div>
+</div>
+
+<!-- LIVE LEADERBOARD -->
+<div class="stage" data-stage="leaderboard">
+  <div class="card wide">
+    <div class="tag mono">Live Leaderboard</div>
+    <h2 class="hl">🏆 Leaderboard</h2>
+    <p style="color:#7a7262; font-size:0.9rem;">Every game only counts your best try — replaying a game again can't lower your score, and can't push it past what's actually possible either. Updates live from every device.</p>
+    <div id="leaderboardList" style="margin-top:16px;">Loading…</div>
+    <div class="answer-row" style="justify-content:center;">
+      <button class="btn ghost" onclick="refreshLeaderboard()">Refresh now</button>
+      <button class="btn ghost" onclick="goTo('arcade-hub')">← Mini-Games</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ORDER = ['landing','ch1-intro','p1','p2','ch2-intro','p3','p4','p5','ch3-intro','p6','p7','p8','end'];
+const PUZZLE_IDS = ['p1','p2','p3','p4','p5','p6','p7','p8'];
+const CHAPTER_OF = { 'p1':1,'p2':1,'p3':2,'p4':2,'p5':2,'p6':3,'p7':3,'p8':3 };
+
+let solved = {};
+let notebookEntries = [];
+let timeLeft = 20 * 60;
+let timerInterval = null;
+let startTime = null;
+let teamName = "Your team";
+let currentStageId = 'landing';
+let returnStage = 'landing';
+let missionComplete = localStorage.getItem('grinchMissionComplete') === '1';
+
+function normalize(str){
+  return str.trim().toLowerCase().replace(/[.,!?'"]/g, "");
+}
+
+function toggleGloss(el, event){
+  if (event) event.stopPropagation();
+  const wasOpen = el.classList.contains('show-tooltip');
+  document.querySelectorAll('.gloss.show-tooltip').forEach(g => g.classList.remove('show-tooltip'));
+  if (!wasOpen) el.classList.add('show-tooltip');
+}
+document.addEventListener('click', () => {
+  document.querySelectorAll('.gloss.show-tooltip').forEach(g => g.classList.remove('show-tooltip'));
+});
+
+function goTo(stageId){
+  currentStageId = stageId;
+  document.querySelectorAll('.stage').forEach(s => s.classList.remove('active'));
+  document.querySelector(`.stage[data-stage="${stageId}"]`).classList.add('active');
+  updateTopbar(stageId);
+  window.scrollTo(0, 0);
+}
+
+function updateTopbar(stageId){
+  const count = document.getElementById('puzzleCount');
+  if (PUZZLE_IDS.includes(stageId)){
+    count.textContent = `Puzzle ${PUZZLE_IDS.indexOf(stageId) + 1} / 8`;
+  } else {
+    count.textContent = '';
+  }
+  renderChapterProgress();
+}
+
+function renderChapterProgress(){
+  const wrap = document.getElementById('chapterProgress');
+  wrap.innerHTML = '';
+  for (let c = 1; c <= 3; c++){
+    const seg = document.createElement('div');
+    seg.className = 'seg';
+    const fillPuzzles = PUZZLE_IDS.filter(p => CHAPTER_OF[p] === c);
+    const solvedCount = fillPuzzles.filter(p => solved[p]).length;
+    const pct = Math.round((solvedCount / fillPuzzles.length) * 100);
+    seg.innerHTML = `<i style="width:${pct}%"></i>`;
+    wrap.appendChild(seg);
+  }
+}
+
+/* ---- Curtain / intro gate ---- */
+let noClickCount = 0;
+function curtainNo(){
+  noClickCount++;
+  const yesBtn = document.getElementById('curtainYes');
+  const scale = Math.min(1 + noClickCount * 0.35, 4);
+  yesBtn.style.transform = `scale(${scale})`;
+}
+function curtainYes(){
+  document.body.classList.add('game-started');
+  goTo('landing');
+}
+
+function startGame(){
+  const input = document.getElementById('teamName').value.trim();
+  if (input) teamName = input;
+  document.getElementById('notebookToggle').classList.add('show');
+  startTime = Date.now();
+  startTimer();
+  goTo('ch1-intro');
+}
+
+function startTimer(){
+  const el = document.getElementById('timer');
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    if (timeLeft <= 0){
+      timeLeft = 0;
+      clearInterval(timerInterval);
+    }
+    const m = String(Math.floor(timeLeft / 60)).padStart(2,'0');
+    const s = String(timeLeft % 60).padStart(2,'0');
+    el.textContent = `${m}:${s}`;
+    el.classList.toggle('low', timeLeft <= 120);
+  }, 1000);
+}
+
+function toggleNotebook(){
+  document.getElementById('notebookPanel').classList.toggle('open');
+}
+
+function showHint(puzzleId){
+  const box = document.getElementById('hint-' + puzzleId);
+  if (box) box.classList.toggle('show');
+}
+
+function addNote(title, text){
+  notebookEntries.push({ title, text });
+  const list = document.getElementById('notebookList');
+  const div = document.createElement('div');
+  div.className = 'notebook-entry';
+  div.innerHTML = `<b>${title}</b>${text}`;
+  list.appendChild(div);
+  document.getElementById('notebookCount').textContent = notebookEntries.length;
+}
+
+function markSolved(id){
+  solved[id] = true;
+  renderChapterProgress();
+}
+
+function advanceAfter(fromId, delay){
+  setTimeout(() => {
+    const idx = ORDER.indexOf(fromId);
+    goTo(ORDER[idx + 1]);
+  }, delay || 1000);
+}
+
+/* ---- Multiple choice ---- */
+function choicePick(el, puzzleId){
+  const correct = el.dataset.correct === 'true';
+  const feedback = document.getElementById('feedback-' + puzzleId);
+  const tiles = document.querySelectorAll(`#choices-${puzzleId} .choice-tile`);
+  if (correct){
+    tiles.forEach(t => t.onclick = null);
+    el.classList.add('right');
+    feedback.textContent = "Correct!";
+    feedback.className = "feedback ok";
+    markSolved(puzzleId);
+    if (puzzleId === 'p1') addNote('Puzzle 1', 'The Grinch hates the noise and singing of Christmas.');
+    if (puzzleId === 'p2') addNote('Puzzle 2', 'The Grinch lives in a cave on a mountain.');
+    if (puzzleId === 'p5') addNote('Disguise', 'The Grinch dresses up as Santa Claus. → letter S');
+    advanceAfter(puzzleId, 900);
+  } else {
+    el.classList.add('wrong');
+    feedback.textContent = "Not quite — try another one!";
+    feedback.className = "feedback bad";
+    setTimeout(() => el.classList.remove('wrong'), 400);
+  }
+}
+
+/* ---- Letter scramble ---- */
+const scrambleState = {};
+const P3_WORD = 'THEDOGISCALLEDMAX';
+const P3_GROUPS = [3, 3, 2, 6, 3]; // THE · DOG · IS · CALLED · MAX (letters per word)
+function initScramble(puzzleId, word, groups){
+  const slotsEl = document.getElementById('slots-' + puzzleId);
+  const bankEl = document.getElementById('tiles-' + puzzleId);
+
+  let pos = 0;
+  const groupLetters = groups.map(len => {
+    const chunk = word.slice(pos, pos + len).split('');
+    pos += len;
+    return chunk.sort(() => Math.random() - 0.5);
+  });
+  scrambleState[puzzleId] = {
+    groupLetters,
+    filled: groups.map(() => 0),
+    usedByGroup: groups.map(len => new Array(len).fill(false))
+  };
+
+  let slotsHtml = '';
+  let bankHtml = '';
+  groups.forEach((len, gi) => {
+    slotsHtml += `<div class="slot-group" id="slotgroup-${puzzleId}-${gi}">` + '<div class="slot"></div>'.repeat(len) + `</div>`;
+    bankHtml += `<div class="tile-group" id="tilegroup-${puzzleId}-${gi}"></div>`;
+    if (gi < groups.length - 1){
+      slotsHtml += `<div class="slot-gap"></div>`;
+      bankHtml += `<div class="slot-gap"></div>`;
+    }
+  });
+  slotsEl.innerHTML = slotsHtml;
+  bankEl.innerHTML = bankHtml;
+
+  groupLetters.forEach((letters, gi) => {
+    const groupEl = document.getElementById(`tilegroup-${puzzleId}-${gi}`);
+    letters.forEach((ch, li) => {
+      const tile = document.createElement('div');
+      tile.className = 'tile';
+      tile.textContent = ch;
+      tile.onclick = () => pickTile(puzzleId, gi, li, tile);
+      groupEl.appendChild(tile);
+    });
+  });
+}
+function pickTile(puzzleId, gi, li, tileEl){
+  const state = scrambleState[puzzleId];
+  if (state.usedByGroup[gi][li]) return;
+  state.usedByGroup[gi][li] = true;
+  tileEl.classList.add('used');
+  const letter = state.groupLetters[gi][li];
+  const slotIndex = state.filled[gi];
+  const slots = document.querySelectorAll(`#slotgroup-${puzzleId}-${gi} .slot`);
+  slots[slotIndex].textContent = letter;
+  state.filled[gi]++;
+}
+function resetScramble(puzzleId){
+  initScramble(puzzleId, P3_WORD, P3_GROUPS);
+  document.getElementById('feedback-' + puzzleId).textContent = '';
+}
+function checkScramble(puzzleId, target, clueWord){
+  const feedback = document.getElementById('feedback-' + puzzleId);
+  const allSlots = document.querySelectorAll(`#slots-${puzzleId} .slot`);
+  const answer = [...allSlots].map(s => s.textContent).join('');
+  if (answer === target){
+    feedback.textContent = "Correct! The lock opens …";
+    feedback.className = "feedback ok";
+    markSolved(puzzleId);
+    addNote('Dog\'s name', `It's ${clueWord}! → letter ${clueWord[0]}`);
+    advanceAfter(puzzleId, 900);
+  } else {
+    feedback.textContent = "Not the right order yet — try again!";
+    feedback.className = "feedback bad";
+  }
+}
+
+/* ---- Text answer ---- */
+const TEXT_ANSWERS = {
+  p4: ["mount crumpit", "crumpit"],
+  p6: ["sizes", "three sizes", "size"],
+  p7: ["roast beast", "roastbeast"]
+};
+function checkText(puzzleId){
+  const input = document.getElementById('answer-' + puzzleId);
+  const feedback = document.getElementById('feedback-' + puzzleId);
+  const value = normalize(input.value);
+  if (TEXT_ANSWERS[puzzleId].includes(value)){
+    feedback.textContent = "Correct!";
+    feedback.className = "feedback ok";
+    markSolved(puzzleId);
+    if (puzzleId === 'p4') addNote('Location decoded', 'Mount Crumpit → letter C (2nd word)');
+    if (puzzleId === 'p6') addNote('Heart grows', 'Three sizes bigger! → number 3');
+    if (puzzleId === 'p7') addNote('Christmas feast', 'The roast beast is back on the table.');
+    advanceAfter(puzzleId, 900);
+  } else {
+    feedback.textContent = "Not quite — try again!";
+    feedback.className = "feedback bad";
+  }
+}
+
+/* ---- Final combo lock ---- */
+function checkCombo(){
+  const a = normalize(document.getElementById('combo1').value);
+  const b = normalize(document.getElementById('combo2').value);
+  const c = normalize(document.getElementById('combo3').value);
+  const feedback = document.getElementById('feedback-p8');
+  const padlock = document.getElementById('padlock');
+  if (a === '3' && b === 'm' && c === 'c'){
+    padlock.textContent = '🔓';
+    padlock.classList.add('open');
+    feedback.textContent = "The lock clicks open — Christmas is saved!";
+    feedback.className = "feedback ok";
+    fireConfetti();
+    setTimeout(finishGame, 1300);
+  } else {
+    padlock.classList.add('shake');
+    feedback.textContent = "That combination doesn't fit — check your notebook!";
+    feedback.className = "feedback bad";
+    setTimeout(() => padlock.classList.remove('shake'), 400);
+  }
+}
+
+function finishGame(){
+  clearInterval(timerInterval);
+  const elapsed = Math.floor((Date.now() - startTime) / 1000);
+  const m = String(Math.floor(elapsed / 60)).padStart(2,'0');
+  const s = String(elapsed % 60).padStart(2,'0');
+  document.getElementById('certTeam').textContent = teamName + ' saved Christmas in:';
+  document.getElementById('certTime').textContent = `${m}:${s}`;
+  missionComplete = true;
+  localStorage.setItem('grinchMissionComplete', '1');
+  updateArcadeLock();
+  goTo('end');
+}
+
+function updateArcadeLock(){
+  const btn = document.getElementById('arcadeToggle');
+  if (!btn) return;
+  btn.classList.toggle('locked', !missionComplete);
+  btn.innerHTML = missionComplete ? '🎮 Mini-Games' : '🔒 Mini-Games';
+}
+
+/* ---- Confetti ---- */
+function fireConfetti(){
+  const layer = document.getElementById('confettiLayer');
+  layer.style.display = 'block';
+  const colors = ['#93B23E','#B33A48','#E2B33C','#FBF4E4'];
+  for (let i = 0; i < 90; i++){
+    const piece = document.createElement('div');
+    piece.className = 'confetti';
+    const size = 6 + Math.random() * 6;
+    piece.style.width = size + 'px';
+    piece.style.height = (size * 0.4) + 'px';
+    piece.style.left = Math.random() * 100 + 'vw';
+    piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.animationDuration = (2 + Math.random() * 1.5) + 's';
+    piece.style.animationDelay = (Math.random() * 0.6) + 's';
+    layer.appendChild(piece);
+  }
+  setTimeout(() => { layer.style.display = 'none'; layer.innerHTML = ''; }, 4500);
+}
+
+/* ---- Snow ---- */
+function buildSnow(){
+  const layer = document.getElementById('snowLayer');
+  for (let i = 0; i < 36; i++){
+    const flake = document.createElement('span');
+    flake.className = 'flake';
+    flake.textContent = '❄';
+    flake.style.left = Math.random() * 100 + 'vw';
+    flake.style.fontSize = (10 + Math.random() * 16) + 'px';
+    flake.style.setProperty('--drift', (Math.random() * 60 - 30) + 'px');
+    flake.style.animationDuration = (8 + Math.random() * 10) + 's';
+    flake.style.animationDelay = (Math.random() * 10) + 's';
+    layer.appendChild(flake);
+  }
+}
+
+/* ---- Cipher alphabet strip ---- */
+function buildAlphaStrip(){
+  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split('');
+  const row1 = letters.join(' ');
+  const row2 = letters.map((l, i) => letters[(i + 1) % 26]).join(' ');
+  document.getElementById('alphaStrip').innerHTML = `
+    <div class="alpha-row"><span class="alpha-label">Real:</span><span class="alpha-letters">${row1}</span></div>
+    <div class="alpha-row"><span class="alpha-label">Coded:</span><span class="alpha-letters">${row2}</span></div>
+  `;
+}
+
+/* ---- Arcade ---- */
+function openArcade(){
+  if (!missionComplete){
+    const btn = document.getElementById('arcadeToggle');
+    const original = btn.innerHTML;
+    btn.classList.add('shake');
+    btn.innerHTML = '🔒 Finish the mission first!';
+    setTimeout(() => {
+      btn.classList.remove('shake');
+      btn.innerHTML = original;
+    }, 1800);
+    return;
+  }
+  returnStage = currentStageId === 'arcade-hub' ? returnStage : currentStageId;
+  goTo('arcade-hub');
+}
+
+/* ---- Memory Match ---- */
+const MEMORY_ITEMS = [
+  { key:'grinch',   en:'grumpy',     img:'bilder/memory/grinch.png' },
+  { key:'max',      en:'loyal dog',  img:'bilder/memory/max.png' },
+  { key:'mountain', en:'mountain',   img:'bilder/memory/mountain.png' },
+  { key:'disguise', en:'disguise',   img:'bilder/memory/disguise.png' },
+  { key:'feast',    en:'feast',      img:'bilder/memory/feast.png' },
+  { key:'present',  en:'present',    img:'bilder/memory/present.png' }
+];
+let memFirst = null, memSecond = null, memLock = false, memMoves = 0, memPairs = 0;
+
+function startMemoryGame(){
+  goTo('game-memory');
+  memFirst = null; memSecond = null; memLock = false; memMoves = 0; memPairs = 0;
+  document.getElementById('memMoves').textContent = '0';
+  document.getElementById('memPairs').textContent = '0';
+
+  let cards = [];
+  MEMORY_ITEMS.forEach(item => {
+    cards.push({ key:item.key, type:'image', img:item.img });
+    cards.push({ key:item.key, type:'word', en:item.en });
+  });
+  cards.sort(() => Math.random() - 0.5);
+
+  const grid = document.getElementById('memoryGrid');
+  grid.innerHTML = '';
+  cards.forEach(c => {
+    const card = document.createElement('div');
+    card.className = 'memory-card';
+    card.dataset.key = c.key;
+    const frontInner = c.type === 'image' ? `<img src="${c.img}" alt="">` : `<b>${c.en}</b>`;
+    card.innerHTML = `
+      <div class="memory-card-inner">
+        <div class="memory-face back">🎄</div>
+        <div class="memory-face front">${frontInner}</div>
+      </div>`;
+    card.onclick = () => flipMemoryCard(card);
+    grid.appendChild(card);
+  });
+}
+
+function flipMemoryCard(card){
+  if (memLock || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+  card.classList.add('flipped');
+  if (!memFirst){ memFirst = card; return; }
+  memSecond = card;
+  memLock = true;
+  memMoves++;
+  document.getElementById('memMoves').textContent = memMoves;
+
+  if (memFirst.dataset.key === memSecond.dataset.key){
+    memFirst.classList.add('matched');
+    memSecond.classList.add('matched');
+    memPairs++;
+    document.getElementById('memPairs').textContent = memPairs;
+    memFirst = null; memSecond = null; memLock = false;
+    if (memPairs === MEMORY_ITEMS.length){
+      setTimeout(fireConfetti, 300);
+      const memoryScore = Math.max(0, 100 - Math.max(0, memMoves - MEMORY_ITEMS.length) * 5);
+      submitArcadeScore('memory', memoryScore);
+    }
+  } else {
+    setTimeout(() => {
+      memFirst.classList.remove('flipped');
+      memSecond.classList.remove('flipped');
+      memFirst = null; memSecond = null; memLock = false;
+    }, 900);
+  }
+}
+
+/* ---- Shared vocabulary pool ---- */
+const VOCAB = [
+  { de:'das Geschenk',       en:'present' },
+  { de:'der Schnee',         en:'snow' },
+  { de:'der Weihnachtsbaum', en:'Christmas tree' },
+  { de:'das Rentier',        en:'reindeer' },
+  { de:'die Höhle',          en:'cave' },
+  { de:'das Herz',           en:'heart' },
+  { de:'griesgrämig',        en:'grumpy' },
+  { de:'stehlen',            en:'to steal' },
+  { de:'verkleidet',         en:'disguised' },
+  { de:'der Berg',           en:'mountain' },
+  { de:'treu',               en:'loyal' },
+  { de:'die Glocke',         en:'bell' }
+];
+const SINGLE_WORD_VOCAB = VOCAB.filter(w => !w.en.includes(' '));
+
+/* ---- Catch the Word ---- */
+const CATCH_WORDS = VOCAB;
+let catchRoundIndex = 0, catchScore = 0, catchPoints = 0, catchWrongThisRound = 0, catchMissed = [], catchWords = [], catchRoundTimer = null;
+
+function startCatchGame(){
+  goTo('game-catch');
+  if (catchRoundTimer) clearTimeout(catchRoundTimer);
+  catchRoundIndex = 0;
+  catchScore = 0;
+  catchPoints = 0;
+  catchMissed = [];
+  catchWords = [...CATCH_WORDS].sort(() => Math.random() - 0.5).slice(0, 10);
+  document.getElementById('catchScore').textContent = '0';
+  document.getElementById('catchResult').style.display = 'none';
+  document.getElementById('catchField').style.display = 'block';
+  document.getElementById('catchTargetWord').style.display = 'block';
+  runCatchRound();
+}
+
+function runCatchRound(){
+  const field = document.getElementById('catchField');
+  field.innerHTML = '';
+  if (catchRoundIndex >= catchWords.length){
+    finishCatchGame();
+    return;
+  }
+  document.getElementById('catchRound').textContent = catchRoundIndex + 1;
+  const current = catchWords[catchRoundIndex];
+  document.getElementById('catchTargetWord').textContent = current.de;
+  catchWrongThisRound = 0;
+
+  const distractors = CATCH_WORDS
+    .filter(w => w.en !== current.en)
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 2)
+    .map(w => w.en);
+  const options = [current.en, ...distractors].sort(() => Math.random() - 0.5);
+
+  let roundDone = false;
+  const duration = Math.max(3.2, 5.5 - catchRoundIndex * 0.2);
+  const fieldWidth = field.clientWidth;
+  const slotWidth = fieldWidth / options.length;
+
+  options.forEach((label, i) => {
+    const bubble = document.createElement('div');
+    bubble.className = 'catch-bubble';
+    bubble.textContent = label;
+    bubble.style.left = (slotWidth * i + slotWidth * 0.12) + 'px';
+    bubble.style.animationDuration = duration + 's';
+    bubble.onclick = () => {
+      if (roundDone) return;
+      if (label === current.en){
+        roundDone = true;
+        catchScore++;
+        catchPoints += Math.max(0, 1 - 0.34 * catchWrongThisRound);
+        document.getElementById('catchScore').textContent = catchScore;
+        field.querySelectorAll('.catch-bubble').forEach(b => { b.onclick = null; b.style.animationPlayState = 'paused'; });
+        catchRoundIndex++;
+        catchRoundTimer = setTimeout(runCatchRound, 500);
+      } else {
+        catchWrongThisRound++;
+        bubble.classList.add('wrong-pick');
+        bubble.onclick = null;
+      }
+    };
+    bubble.addEventListener('animationend', () => {
+      if (!roundDone && label === current.en){
+        roundDone = true;
+        catchMissed.push(current.de + ' = ' + current.en);
+        catchRoundIndex++;
+        catchRoundTimer = setTimeout(runCatchRound, 300);
+      }
+      bubble.remove();
+    });
+    field.appendChild(bubble);
+  });
+}
+
+function finishCatchGame(){
+  document.getElementById('catchField').style.display = 'none';
+  document.getElementById('catchTargetWord').style.display = 'none';
+  const result = document.getElementById('catchResult');
+  result.style.display = 'block';
+  let text = `You got ${catchScore} out of ${catchWords.length} right.`;
+  if (catchMissed.length){
+    text += ' Review these: ' + catchMissed.join(', ') + '.';
+  }
+  document.getElementById('catchResultText').textContent = text;
+  if (catchScore === catchWords.length) fireConfetti();
+  submitArcadeScore('catch', Math.round((catchPoints / catchWords.length) * 100));
+}
+
+/* ---- Unscramble ---- */
+let scrRoundIndex = 0, scrScore = 0, scrPoints = 0, scrWrongThisRound = 0, scrWords = [];
+let scrLetters = [], scrUsed = [], scrAnswerArr = [];
+
+function startScrambleGame(){
+  goTo('game-scramble');
+  scrRoundIndex = 0; scrScore = 0; scrPoints = 0;
+  scrWords = [...SINGLE_WORD_VOCAB].sort(() => Math.random() - 0.5).slice(0, 6);
+  document.getElementById('scrScore').textContent = '0';
+  document.getElementById('scrResult').style.display = 'none';
+  document.getElementById('scrPlayArea').style.display = 'block';
+  runScrambleRound();
+}
+
+function runScrambleRound(){
+  if (scrRoundIndex >= scrWords.length){
+    document.getElementById('scrPlayArea').style.display = 'none';
+    document.getElementById('scrResult').style.display = 'block';
+    document.getElementById('scrResultText').textContent = `You solved ${scrScore} out of ${scrWords.length} words.`;
+    if (scrScore === scrWords.length) fireConfetti();
+    submitArcadeScore('scramble', Math.round((scrPoints / scrWords.length) * 100));
+    return;
+  }
+  document.getElementById('scrRound').textContent = scrRoundIndex + 1;
+  const current = scrWords[scrRoundIndex];
+  document.getElementById('scrClue').textContent = current.de;
+  document.getElementById('scrFeedback').textContent = '';
+  scrWrongThisRound = 0;
+  initScrambleTiles(current.en.toUpperCase());
+}
+
+function initScrambleTiles(word){
+  scrLetters = word.split('').sort(() => Math.random() - 0.5);
+  scrUsed = [];
+  scrAnswerArr = [];
+  const slots = document.getElementById('scrSlots');
+  const bank = document.getElementById('scrTiles');
+  slots.innerHTML = word.split('').map(() => `<div class="slot"></div>`).join('');
+  bank.innerHTML = '';
+  scrLetters.forEach((ch, i) => {
+    const tile = document.createElement('div');
+    tile.className = 'tile';
+    tile.textContent = ch;
+    tile.onclick = () => pickScrambleTile(i, tile);
+    bank.appendChild(tile);
+  });
+}
+function pickScrambleTile(i, tileEl){
+  if (scrUsed.includes(i)) return;
+  scrUsed.push(i);
+  scrAnswerArr.push(scrLetters[i]);
+  tileEl.classList.add('used');
+  const slots = document.querySelectorAll('#scrSlots .slot');
+  slots[scrAnswerArr.length - 1].textContent = scrLetters[i];
+}
+function resetScrambleRound(){
+  const current = scrWords[scrRoundIndex];
+  initScrambleTiles(current.en.toUpperCase());
+  document.getElementById('scrFeedback').textContent = '';
+}
+function checkScrambleRound(){
+  const current = scrWords[scrRoundIndex];
+  const feedback = document.getElementById('scrFeedback');
+  if (scrAnswerArr.join('') === current.en.toUpperCase()){
+    feedback.textContent = 'Correct!';
+    feedback.className = 'feedback ok';
+    scrScore++;
+    scrPoints += Math.max(0, 1 - 0.25 * scrWrongThisRound);
+    document.getElementById('scrScore').textContent = scrScore;
+    scrRoundIndex++;
+    setTimeout(runScrambleRound, 700);
+  } else {
+    scrWrongThisRound++;
+    feedback.textContent = 'Not quite — try again!';
+    feedback.className = 'feedback bad';
+  }
+}
+
+/* ---- Guess the Word ---- */
+const HM_MAX_WRONG = 6;
+let hmRoundIndex = 0, hmScore = 0, hmWords = [], hmCurrentWord = '', hmGuessed = [], hmWrong = 0;
+
+function startHangmanGame(){
+  goTo('game-hangman');
+  hmRoundIndex = 0; hmScore = 0;
+  hmWords = [...SINGLE_WORD_VOCAB].sort(() => Math.random() - 0.5).slice(0, 5);
+  document.getElementById('hmScore').textContent = '0';
+  document.getElementById('hmResult').style.display = 'none';
+  document.getElementById('hmPlayArea').style.display = 'block';
+  runHangmanRound();
+}
+
+function runHangmanRound(){
+  if (hmRoundIndex >= hmWords.length){
+    document.getElementById('hmPlayArea').style.display = 'none';
+    document.getElementById('hmResult').style.display = 'block';
+    document.getElementById('hmResultText').textContent = `You guessed ${hmScore} out of ${hmWords.length} words.`;
+    if (hmScore === hmWords.length) fireConfetti();
+    submitArcadeScore('hangman', Math.round((hmScore / hmWords.length) * 100));
+    return;
+  }
+  document.getElementById('hmRound').textContent = hmRoundIndex + 1;
+  const current = hmWords[hmRoundIndex];
+  hmCurrentWord = current.en.toUpperCase();
+  hmGuessed = [];
+  hmWrong = 0;
+  document.getElementById('hmClue').textContent = current.de;
+  document.getElementById('hmFeedback').textContent = '';
+  renderHangmanWord();
+  renderHangmanGifts();
+  renderHangmanKeyboard();
+}
+
+function renderHangmanWord(){
+  document.getElementById('hmWordDisplay').textContent =
+    hmCurrentWord.split('').map(ch => hmGuessed.includes(ch) ? ch : '_').join(' ');
+}
+function renderHangmanGifts(){
+  const left = HM_MAX_WRONG - hmWrong;
+  document.getElementById('hmGifts').textContent = '🎁'.repeat(Math.max(left, 0)) + '💨'.repeat(hmWrong);
+}
+function renderHangmanKeyboard(){
+  const kb = document.getElementById('hmKeyboard');
+  kb.innerHTML = '';
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(letter => {
+    const btn = document.createElement('button');
+    btn.className = 'hangman-key';
+    btn.textContent = letter;
+    btn.onclick = () => guessHangmanLetter(letter, btn);
+    kb.appendChild(btn);
+  });
+}
+function guessHangmanLetter(letter, btn){
+  btn.disabled = true;
+  if (hmCurrentWord.includes(letter)){
+    hmGuessed.push(letter);
+    btn.classList.add('correct');
+    renderHangmanWord();
+    if (!hmCurrentWord.split('').some(ch => !hmGuessed.includes(ch))){
+      document.getElementById('hmFeedback').textContent = 'Solved!';
+      document.getElementById('hmFeedback').className = 'feedback ok';
+      hmScore++;
+      document.getElementById('hmScore').textContent = hmScore;
+      hmRoundIndex++;
+      setTimeout(runHangmanRound, 900);
+    }
+  } else {
+    hmWrong++;
+    btn.classList.add('wrong');
+    renderHangmanGifts();
+    if (hmWrong >= HM_MAX_WRONG){
+      document.getElementById('hmFeedback').textContent = `Out of tries! The word was ${hmCurrentWord}.`;
+      document.getElementById('hmFeedback').className = 'feedback bad';
+      hmRoundIndex++;
+      setTimeout(runHangmanRound, 1400);
+    }
+  }
+}
+
+/* ---- Speed Quiz ---- */
+let quizRoundIndex = 0, quizScore = 0, quizRounds = [];
+
+function startQuizGame(){
+  goTo('game-quiz');
+  quizRoundIndex = 0; quizScore = 0;
+  const pool = [...VOCAB].sort(() => Math.random() - 0.5).slice(0, 8);
+  quizRounds = pool.map(w => ({ word:w, direction: Math.random() < 0.5 ? 'de2en' : 'en2de' }));
+  document.getElementById('quizScore').textContent = '0';
+  document.getElementById('quizResult').style.display = 'none';
+  document.getElementById('quizPlayArea').style.display = 'block';
+  runQuizRound();
+}
+
+function runQuizRound(){
+  if (quizRoundIndex >= quizRounds.length){
+    document.getElementById('quizPlayArea').style.display = 'none';
+    document.getElementById('quizResult').style.display = 'block';
+    document.getElementById('quizResultText').textContent = `You scored ${quizScore} out of ${quizRounds.length}.`;
+    if (quizScore === quizRounds.length) fireConfetti();
+    submitArcadeScore('quiz', Math.round((quizScore / quizRounds.length) * 100));
+    return;
+  }
+  document.getElementById('quizRound').textContent = quizRoundIndex + 1;
+  const { word, direction } = quizRounds[quizRoundIndex];
+  const prompt = document.getElementById('quizPrompt');
+  const correctLabel = direction === 'de2en' ? word.en : word.de;
+  prompt.textContent = direction === 'de2en'
+    ? `What is the English word for "${word.de}"?`
+    : `What is the German word for "${word.en}"?`;
+
+  const distractors = VOCAB
+    .filter(w => w.en !== word.en)
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 3)
+    .map(w => direction === 'de2en' ? w.en : w.de);
+  const options = [correctLabel, ...distractors].sort(() => Math.random() - 0.5);
+
+  const choicesEl = document.getElementById('quizChoices');
+  choicesEl.innerHTML = '';
+  document.getElementById('quizFeedback').textContent = '';
+  options.forEach(opt => {
+    const tile = document.createElement('div');
+    tile.className = 'choice-tile';
+    tile.textContent = opt;
+    tile.onclick = () => pickQuizAnswer(tile, opt, correctLabel);
+    choicesEl.appendChild(tile);
+  });
+}
+
+function pickQuizAnswer(tile, opt, correctLabel){
+  document.querySelectorAll('#quizChoices .choice-tile').forEach(t => t.onclick = null);
+  const feedback = document.getElementById('quizFeedback');
+  if (opt === correctLabel){
+    tile.classList.add('right');
+    feedback.textContent = 'Correct!';
+    feedback.className = 'feedback ok';
+    quizScore++;
+    document.getElementById('quizScore').textContent = quizScore;
+  } else {
+    tile.classList.add('wrong');
+    feedback.textContent = `Not quite — it was "${correctLabel}".`;
+    feedback.className = 'feedback bad';
+  }
+  quizRoundIndex++;
+  setTimeout(runQuizRound, 1000);
+}
+
+/* ---- True or False Sprint ---- */
+const TRUEFALSE_STATEMENTS = [
+  { text: "The Grinch lives in a cave on a mountain.", answer: true },
+  { text: "The Grinch's dog is called Rex.", answer: false },
+  { text: "The mountain is called Mount Crumpit.", answer: true },
+  { text: "The Grinch complains about the presents the most.", answer: false },
+  { text: "The Grinch disguises himself as a reindeer to sneak into Whoville.", answer: false },
+  { text: "On Christmas morning, the Grinch's heart grew three sizes.", answer: true },
+  { text: "The Grinch brings back a dish called Roast Beast.", answer: true },
+  { text: "'das Herz' means 'heart' in English.", answer: true },
+  { text: "'der Schnee' means 'reindeer' in English.", answer: false },
+  { text: "'treu' means 'grumpy' in English.", answer: false },
+  { text: "'verkleidet' means 'disguised' in English.", answer: true },
+  { text: "The Grinch's dog is called Max.", answer: true }
+];
+let tfRoundIndex = 0, tfScore = 0, tfWords = [], tfLocked = false;
+
+function startTrueFalseGame(){
+  goTo('game-truefalse');
+  tfRoundIndex = 0; tfScore = 0; tfLocked = false;
+  tfWords = [...TRUEFALSE_STATEMENTS].sort(() => Math.random() - 0.5).slice(0, 10);
+  document.getElementById('tfScore').textContent = '0';
+  document.getElementById('tfResult').style.display = 'none';
+  document.getElementById('tfPlayArea').style.display = 'block';
+  runTrueFalseRound();
+}
+
+function runTrueFalseRound(){
+  if (tfRoundIndex >= tfWords.length){
+    document.getElementById('tfPlayArea').style.display = 'none';
+    document.getElementById('tfResult').style.display = 'block';
+    document.getElementById('tfResultText').textContent = `You got ${tfScore} out of ${tfWords.length} right.`;
+    if (tfScore === tfWords.length) fireConfetti();
+    submitArcadeScore('truefalse', Math.round((tfScore / tfWords.length) * 100));
+    return;
+  }
+  document.getElementById('tfRound').textContent = tfRoundIndex + 1;
+  document.getElementById('tfStatement').textContent = tfWords[tfRoundIndex].text;
+  document.getElementById('tfFeedback').textContent = '';
+  document.getElementById('tfFeedback').className = 'feedback';
+  document.getElementById('tfBtnTrue').disabled = false;
+  document.getElementById('tfBtnFalse').disabled = false;
+  tfLocked = false;
+}
+
+function answerTrueFalse(choice){
+  if (tfLocked) return;
+  tfLocked = true;
+  document.getElementById('tfBtnTrue').disabled = true;
+  document.getElementById('tfBtnFalse').disabled = true;
+  const current = tfWords[tfRoundIndex];
+  const feedback = document.getElementById('tfFeedback');
+  if (choice === current.answer){
+    feedback.textContent = 'Correct!';
+    feedback.className = 'feedback ok';
+    tfScore++;
+    document.getElementById('tfScore').textContent = tfScore;
+  } else {
+    feedback.textContent = `Not quite — that was ${current.answer ? 'True' : 'False'}.`;
+    feedback.className = 'feedback bad';
+  }
+  tfRoundIndex++;
+  setTimeout(runTrueFalseRound, 1000);
+}
+
+/* ---- Live Leaderboard (Firebase Realtime Database) ---- */
+const ARCADE_FIREBASE_BASE = 'https://huettenwochende-default-rtdb.europe-west1.firebasedatabase.app/grinch_arcade';
+
+function getArcadeTeamId(){
+  let id = localStorage.getItem('grinchArcadeTeamId');
+  if (!id){
+    id = 'team-' + Math.random().toString(36).slice(2, 10);
+    localStorage.setItem('grinchArcadeTeamId', id);
+  }
+  return id;
+}
+
+async function submitArcadeScore(game, normalizedScore){
+  try{
+    const teamId = getArcadeTeamId();
+    const base = `${ARCADE_FIREBASE_BASE}/teams/${teamId}`;
+    const clamped = Math.max(0, Math.min(100, Math.round(normalizedScore)));
+
+    const existingRes = await fetch(`${base}/scores/${game}.json`);
+    const existing = await existingRes.json();
+    const best = Math.max(existing || 0, clamped);
+    await fetch(`${base}/scores/${game}.json`, { method: 'PUT', body: JSON.stringify(best) });
+
+    const scoresRes = await fetch(`${base}/scores.json`);
+    const scores = (await scoresRes.json()) || {};
+    const total = Object.values(scores).reduce((sum, v) => sum + (Number(v) || 0), 0);
+
+    await fetch(`${base}.json`, {
+      method: 'PATCH',
+      body: JSON.stringify({ teamName: teamName, total: total, updatedAt: Date.now() })
+    });
+  } catch(e){
+    console.warn('Leaderboard-Übertragung fehlgeschlagen (offline?)', e);
+  }
+}
+
+let leaderboardAutoTimer = null;
+
+async function refreshLeaderboard(){
+  const list = document.getElementById('leaderboardList');
+  list.textContent = 'Loading…';
+  try{
+    const res = await fetch(`${ARCADE_FIREBASE_BASE}/teams.json`);
+    const data = (await res.json()) || {};
+    const rows = Object.values(data)
+      .filter(t => t && t.teamName)
+      .sort((a, b) => (b.total || 0) - (a.total || 0));
+    if (!rows.length){
+      list.textContent = 'No scores yet — be the first to play!';
+      return;
+    }
+    list.innerHTML = rows.map((t, i) => `
+      <div class="lb-row ${i === 0 ? 'top1' : ''}">
+        <span class="lb-rank">${i + 1}.</span>
+        <span class="lb-name">${escapeHtml(t.teamName)}</span>
+        <span class="lb-total">${t.total || 0} / 600</span>
+      </div>`).join('');
+  } catch(e){
+    list.textContent = 'Could not load the leaderboard — check your internet connection.';
+  }
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function openLeaderboard(){
+  goTo('leaderboard');
+  refreshLeaderboard();
+  if (leaderboardAutoTimer) clearInterval(leaderboardAutoTimer);
+  leaderboardAutoTimer = setInterval(() => {
+    if (currentStageId === 'leaderboard') refreshLeaderboard();
+    else clearInterval(leaderboardAutoTimer);
+  }, 5000);
+}
+
+/* ---- Init ---- */
+buildSnow();
+buildAlphaStrip();
+initScramble('p3', P3_WORD, P3_GROUPS);
+renderChapterProgress();
+updateArcadeLock();
+
+document.querySelectorAll('input[type="text"]').forEach(inp => {
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && inp.id.startsWith('answer-')){
+      checkText(inp.id.replace('answer-', ''));
+    }
+  });
+});
+</script>
+
+</body>
+</html>
